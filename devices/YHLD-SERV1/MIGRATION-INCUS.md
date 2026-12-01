@@ -83,7 +83,7 @@ Test imports that ran under Incus must be deleted (`incus delete <name>`) before
    for id in 202 250 290 602; do pct set $id --onboot 0; done
    shutdown -h now
    ```
-2. Boot: F11 → the SN5100's `UEFI OS`. Make it first: `efibootmgr -o 0006,0005,…` (`yhld-serv1-check` shows the entries by ESP GUID). If `hosts/yhld-serv1` changed since the install: `nixos-rebuild switch --flake .#yhld-serv1 --target-host root@10.1.5.12 --build-host root@10.1.5.12` (ml is down, so it builds on yhld-serv1).
+2. Boot: F11 → the SN5100's `UEFI OS`. Make it first: `efibootmgr -o <SN5100>,0005,…`; `yhld-serv1-check` shows which entry is which by ESP GUID (the reinstall for the pool rename gave the SN5100 ESP `79648940…`, so `Boot0006` is stale and the firmware adds a new one on first boot). If `hosts/yhld-serv1` changed since the install: `nixos-rebuild switch --flake .#yhld-serv1 --target-host root@10.1.5.12 --build-host root@10.1.5.12` (ml is down, so it builds on yhld-serv1).
 3. `ssh-keygen -R pve.internal.yomitosh.media; ssh-keygen -R 10.1.5.12`. Check:
    ```bash
    ip -br a show vmbr0; ip -br a show vmbr2     # .12 + .124, .1 + .202
@@ -139,10 +139,10 @@ Until cleanup the Kingston gets no data writes: guest LVs are activated one at a
    ```bash
    for i in $(incus list -c n -f csv); do incus config set $i boot.autostart false; done
    incus stop --all
-   efibootmgr -o 0005,0006,…      # PVE (Kingston ESP d523c389) first
+   efibootmgr -o 0005,<SN5100>,…   # PVE (Kingston ESP d523c389) first
    poweroff
    ```
-   If yhld-serv1 doesn't boot: F11 → the Kingston's `UEFI OS`, then `efibootmgr -o 0005,0006,…` on PVE. Its guests have `onboot 0`, so nothing starts by itself.
+   If yhld-serv1 doesn't boot: F11 → the Kingston's `UEFI OS`, then `efibootmgr -o 0005,…` on PVE. Its guests have `onboot 0`, so nothing starts by itself.
 2. Boot PVE, restore autostart for the guests that had it:
    ```bash
    for id in 150 301 302 701 702 703; do qm set $id --onboot 1; done
