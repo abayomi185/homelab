@@ -35,6 +35,7 @@ docs don't repeat it.
 
 - **YHLR** rack, **YHLD** device. Suffix = 4-char device type + sequence, e.g. `FRWL1`, `AUIF1`. Use the generic type, not the product name, except in special cases.
 - Kubernetes nodes: `knodeN`. Internal domain: `*.internal.yomitosh.media`.
+- **YHLP** storage pool, lowercase since it's a ZFS name: `yhlp-` + 4-char role + sequence, e.g. `yhlp-gues1` (Incus guest disks on YHLD-SERV1). Name pools by role, not by disk: they outlive the drives (`zpool replace`, moving to another disk). Older filesystems keep their `mo*` labels (`mofp0`, `mospeed`, …).
 - Retired devices keep their doc with `status: decommissioned` in frontmatter.
 
 ## Editorial Rules
