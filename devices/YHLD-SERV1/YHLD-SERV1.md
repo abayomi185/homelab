@@ -94,3 +94,4 @@ cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_available_preference
 ## Operations
 
 - [Temporary root SSH access](./TEMPORARY-ROOT-SSH.md)
+- [Migration to NixOS + Incus](./MIGRATION-INCUS.md) (planned)
