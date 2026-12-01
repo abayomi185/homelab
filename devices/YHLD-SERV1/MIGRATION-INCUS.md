@@ -164,7 +164,7 @@ Before phase 6 (it wipes the Kingston, so Proxmox and rollback go) or removing C
 
 After cleanup. The host is cloned onto the Kingston offline and the SN5100 is freed for the NVMe pool on the carrier (homelab#7). The layout is 889 G, so the Kingston (931 G) takes the same partitions.
 
-Boot `livecd.iso` from the IPMI's virtual media (Virtual Media → CD-ROM Image → Mount, then F11 → `UEFI: ATEN Virtual CDROM`), so neither disk is in use. Check the by-id names with `ls /dev/disk/by-id`.
+Boot `livecd.iso` from the Mac through the IPMI's HTML5 console (iKVM → Virtual Media, pick the ISO; F11 → the virtual CD's `UEFI` entry), so neither disk is in use. Keep the console open until the clone is done. Get the ISO onto the Mac beforehand (`scp yom@pve:/var/lib/vz/template/iso/livecd.iso .`, or build `hosts/livecd`); the BMC's own SMB mount doesn't work with this NAS, which is down during the clone anyway. Check the by-id names with `ls /dev/disk/by-id`.
 
 ```bash
 S=/dev/disk/by-id/nvme-WD_Blue_SN5100_2TB_254578801216
