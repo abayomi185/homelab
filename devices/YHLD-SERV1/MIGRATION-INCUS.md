@@ -7,7 +7,7 @@ Plan and runbook for moving [[./YHLD-SERV1.md|YHLD-SERV1]] off Proxmox VE onto N
 | Area | New |
 | ---- | --- |
 | OS / name | NixOS 26.05, hostname `yhld-serv1`, same IP `10.1.5.12` (`pve` DNS name kept) |
-| Boot disk | blank WD SN5100 2 TB (`nvme-WD_Blue_SN5100_2TB_254578801216`, M.2 carrier): ESP, ext4 root, ZFS pool `ssd` (Incus pool on `ssd/incus`). 889 G of it used, so it fits the Kingston later ([Moving to the Kingston](#6-moving-to-the-kingston)) |
+| Boot disk | blank WD SN5100 2 TB (`nvme-WD_Blue_SN5100_2TB_254578801216`, M.2 carrier): ESP, ext4 root, ZFS pool `yhlp-gues1` (Incus pool on `yhlp-gues1/incus`). 889 G of it used, so it fits the Kingston later ([Moving to the Kingston](#6-moving-to-the-kingston)) |
 | Kingston (PVE) | untouched until cleanup; it is the rollback. Then the host is cloned onto it (phase 6) |
 | Data disks | `mofp0`, `mospeed`, `mopower`, `mocrucial` mounted as today, same paths |
 | Network | `vmbr0` on the X520 port 2 (10.1.5.12), `vmbr2` cluster (10.0.7.1). `vmbr1/3/4/5` dropped (D4) |
@@ -55,7 +55,7 @@ Close before cutover: D4, D6, D11 (they change the config; redeploy with `nixos-
 Installed from a throwaway VM on PVE (VM 990, `livecd.iso`, the SN5100 as its only disk; nix-dotfiles README "Install"), then booted once with F11 while PVE was off. PVE and its NVRAM order were untouched; the firmware added its own `UEFI OS` entry for the SN5100 (`Boot0006`, ESP `36dfa42a…`), after PVE's (`Boot0005`, ESP `d523c389…`).
 
 Checked on the hardware, all passing:
-- `yhld-serv1-check`: X520 port 2 at 10G on `vmbr0` (.12, .124), `vmbr2` (.1, .202), `/dev/kvm`, IOMMU (USB controller `02:00.3` alone in its group; 3090 only with its bridge), both 3090 functions on `vfio-pci`, `ssd` healthy, data disks mounted, no Proxmox LV active.
+- `yhld-serv1-check`: X520 port 2 at 10G on `vmbr0` (.12, .124), `vmbr2` (.1, .202), `/dev/kvm`, IOMMU (USB controller `02:00.3` alone in its group; 3090 only with its bridge), both 3090 functions on `vfio-pci`, guest pool healthy, data disks mounted, no Proxmox LV active.
 - Services: no failed units; NFS, Samba, wsdd, FTP (2020), avahi, Incus, smartd, CPU tuning. From the LAN: exports listed on `.124`, SMB/FTP open, `network-share` in Bonjour.
 - Throwaway VM: NICs in MAC order, UMC1820 (`1397:0503`) behind the passed-through controller, 3090 + audio inside the VM; all three back on the host afterwards.
 - Test imports: video-recorder and sonamesh copied (`dd` + `cmp`, Kingston read-only), booted with their MACs and leases; sonamesh sees the UMC1820. Deleted again before returning to PVE.
@@ -154,7 +154,7 @@ Caveats:
 - PVE guest disks are as of cutover: k3s state and recordings made on yhld-serv1 are lost. To keep k3s state: `k3s etcd-snapshot save` on yhld-serv1's knode1 to an NFS path first, then restore on PVE's knode1 with `k3s server --cluster-reset --cluster-reset-restore-path=<file>`.
 - Shared data on `mofp0`/ext4 stays current; both systems use the same paths.
 - After phase 7, also revert the home-ops `llm`/`comfyui` service change so they point at CT 250 again.
-- yhld-serv1 never exports `ssd`, so PVE won't import it. If it ever does: `zpool export ssd` on PVE, `zpool import -f ssd` on yhld-serv1.
+- yhld-serv1 never exports `yhlp-gues1`, so PVE won't import it. If it ever does: `zpool export yhlp-gues1` on PVE, `zpool import -f yhlp-gues1` on yhld-serv1.
 
 ## 5. Cleanup gate
 
@@ -175,7 +175,7 @@ partprobe $K && udevadm settle
 for p in 1 2 3; do dd if=$S-part$p of=$K-part$p bs=16M conv=fsync status=progress; done
 sgdisk --zap-all $S                  # before booting: names and pool must exist once
 ```
-Unmount the virtual media, reboot, F11 → the Kingston's `UEFI OS`, then put it first with `efibootmgr -o`. Check `findmnt / /boot`, `zpool status ssd`, `sudo yhld-serv1-check`. Then point `disko-config.nix` at the Kingston and commit.
+Unmount the virtual media, reboot, F11 → the Kingston's `UEFI OS`, then put it first with `efibootmgr -o`. Check `findmnt / /boot`, `zpool status yhlp-gues1`, `sudo yhld-serv1-check`. Then point `disko-config.nix` at the Kingston and commit.
 
 ## 7. knode6 (later)
 
