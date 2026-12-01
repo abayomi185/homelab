@@ -1,6 +1,6 @@
 # Migration: Proxmox VE → NixOS + Incus
 
-Plan and runbook for moving [[./YHLD-SERV1.md|YHLD-SERV1]] off Proxmox VE onto NixOS with Incus. Config: nix-dotfiles `hosts/yhld-serv1/` (build, flash and test commands in its README). Status: **not started**; open decisions are at the end.
+Plan and runbook for moving [[./YHLD-SERV1.md|YHLD-SERV1]] off Proxmox VE onto NixOS with Incus. Config: nix-dotfiles `hosts/yhld-serv1/` (build, install and test commands in its README). Status: **installed on the SN5100 and checked on the hardware (2026-12-01); cutover not started**. Open decisions are at the end.
 
 ## Target
 
@@ -8,7 +8,7 @@ Plan and runbook for moving [[./YHLD-SERV1.md|YHLD-SERV1]] off Proxmox VE onto N
 | ---- | --- |
 | OS / name | NixOS 26.05, hostname `yhld-serv1`, same IP `10.1.5.12` (`pve` DNS name kept) |
 | Boot disk | blank WD SN5100 2 TB (`nvme-WD_Blue_SN5100_2TB_254578801216`, M.2 carrier): ESP, ext4 root, ZFS pool `ssd` (Incus pool on `ssd/incus`). 889 G of it used, so it fits the Kingston later ([Moving to the Kingston](#6-moving-to-the-kingston)) |
-| Kingston (PVE) | untouched until cleanup; it is the rollback |
+| Kingston (PVE) | untouched until cleanup; it is the rollback. Then the host is cloned onto it (phase 6) |
 | Data disks | `mofp0`, `mospeed`, `mopower`, `mocrucial` mounted as today, same paths |
 | Network | `vmbr0` on the X520 port 2 (10.1.5.12), `vmbr2` cluster (10.0.7.1). `vmbr1/3/4/5` dropped (D4) |
 | NAS | NFS/SMB/Time Machine/FTP on the host, holding CT 202's IPs (`10.1.5.124`, `10.0.7.202`) and Bonjour/NetBIOS name `network-share`. CT 202 retired |
@@ -19,27 +19,27 @@ Plan and runbook for moving [[./YHLD-SERV1.md|YHLD-SERV1]] off Proxmox VE onto N
 
 ## Phases and downtime
 
-Two windows: the trial (phase 1) and the cutover (phases 2–4), days apart.
+Install and check (phase 1) are done. What's left is one window: the cutover (phases 2–4).
 
 | Phase | What | Downtime |
 | ----- | ---- | -------- |
-| 0. Pre-flight | decisions, build/test, flash stick, deploy firewall DNS + guest prep | none |
-| 1. Trial + install | boot USB, checks, throwaway guests, install onto SN5100, boot it once (`trial` entry), back to PVE | all SERV1 guests, 1.5–2 h |
+| 0. Pre-flight | decisions, deploy firewall DNS + guest prep | none |
+| 1. Install + check ✅ | install from a VM on PVE, boot the SN5100 once, checks, test imports, back to PVE | all SERV1 guests ~30 min (done) |
 | 2+3. Cutover | PVE off, boot `yhld-serv1`, NAS up, import NixOS guests | NAS ~15 min, k3s ~50 min, sonamesh/video-recorder ~75 min |
 | 4. Remaining guests | CT 602, CT 290, PBS | down from cutover until imported |
 | 5. Cleanup | after 2–4 stable weeks | none |
-| 6. Kingston | move the host to the Kingston, free the SN5100 | all guests ~20 min |
+| 6. Kingston | clone the SN5100 onto the Kingston offline, free the SN5100 | all guests ~30 min |
 | 7. knode6 | any time after cutover, no rush | LLM/ComfyUI down from cutover until done |
 
 While SERV1 is down the k3s API is down (knode1 is the only server); knode4 on SERV2 keeps running and its NFS mounts stall.
 
 ## 0. Pre-flight
 
-Close before building the stick: D3, D4, D6, D11 (they change the build). D3 only matters if the trial fails. D9 and D13 before phase 4.
+Close before cutover: D4, D6, D11 (they change the config; redeploy with `nixos-rebuild boot` on yhld-serv1). D9 and D13 before phase 4.
 
 1. **Guest prep** (nix-dotfiles branch with `hosts/yhld-serv1`): deploy knode1–3, sonamesh and video-recorder while still on PVE. Use `nixos-rebuild boot` and reboot each one: sonamesh's NIC becomes `eth0` only after a reboot (until then PTP is broken). Check `ip link` on sonamesh shows `eth0`.
 2. **Firewall** (production): deploy `hosts/firewall`. It adds DNS records `yhld-serv1.internal…` → `10.1.5.12`, `network-share.internal…` → `10.1.5.124`, and reserves `.124`. Without it `network-share.internal…` disappears ≤4 h after CT 202 stops. Check `dig +short yhld-serv1.internal.yomitosh.media`.
-3. **Build** on `ml` (README): VM test passes, then the USB image; flash a ≥32 GB stick (room for the throwaway guests). Any change to `hosts/yhld-serv1` after this means rebuild and reflash: the stick installs the system baked into it.
+3. **Build** on `ml` (README): the VM test passes. Config changes since the install go on at cutover step 2.
 4. **Record** on PVE:
    ```bash
    qm list; pct list; lvs; efibootmgr -v
@@ -47,41 +47,33 @@ Close before building the stick: D3, D4, D6, D11 (they change the build). D3 onl
    efibootmgr -v | grep -i d523c389   # PVE's entry (Kingston ESP); note its number
    ```
 5. PVE API tokens `astrysk`, `datacentre-manager`, `tofu` (PR #60) stop working at cutover.
-6. Optional: `btrfs scrub start /mnt/mofp0` (never scrubbed). Must finish or be cancelled before phase 1.
+6. Optional: `btrfs scrub start /mnt/mofp0` (never scrubbed). Must finish or be cancelled before cutover.
 7. IPMI console ready (`10.1.5.173`). CSM is on: always pick `UEFI:` entries.
 
-## 1. USB trial + install
+## 1. Install + check (done 2026-12-01)
 
-The stick is safe by construction: udev sets every internal disk read-only at the block layer, nothing is imported, activated or mounted, Incus is socket-activated with a pool on the stick. `vmbr0` uses DHCP.
+Installed from a throwaway VM on PVE (VM 990, `livecd.iso`, the SN5100 as its only disk; nix-dotfiles README "Install"), then booted once with F11 while PVE was off. PVE and its NVRAM order were untouched; the firmware added its own `UEFI OS` entry for the SN5100 (`Boot0006`, ESP `36dfa42a…`), after PVE's (`Boot0005`, ESP `d523c389…`).
 
-1. Shut down PVE: `shutdown -h now` (guests stop with it).
-2. Plug the stick into a rear port. Power on, F11 on the IPMI console, pick `UEFI: <stick>`.
-3. Log in (root autologin on the console, or SSH to the DHCP address). Run `yhld-serv1-trial-check`. Expect: X520 port 2 link at 10G, `vmbr0` up, `/dev/kvm`, both 3090 functions on `vfio-pci`, every internal disk `ro`, no dm devices, PVE's boot entry present. It must exit 0. If it warns the stick is on controller `0000:02:00.3`, move the stick before step 5.
-4. Optional read-only data check (unmount before step 6):
-   ```bash
-   d=$(mktemp -d); mount -o ro,rescue=nologreplay UUID=4451c98c-4577-43ab-b4c2-59832905d010 $d; ls $d; umount $d
-   ```
-5. Throwaway guests (required; the VM test can't start VMs). Needs internet via DHCP.
-   ```bash
-   incus init images:debian/13 t1 --vm -c security.secureboot=false -d root,size=8GiB
-   incus config device add t1 eth0 nic nictype=bridged parent=vmbr0 hwaddr=02:00:00:00:00:01
-   incus config device add t1 eth1 nic nictype=bridged parent=vmbr2 hwaddr=02:00:00:00:00:02
-   incus config device add t1 usb pci address=0000:02:00.3
-   incus start t1 && sleep 60
-   incus exec t1 -- ip -br link   # pass: ...:01 is the first NIC, ...:02 the second
-   incus exec t1 -- lsusb         # pass: 1397:0503 (UMC1820) listed
-   incus init images:debian/13 t2 --vm -c security.secureboot=false -d root,size=8GiB
-   incus config device add t2 gpu gpu gputype=physical pci=0000:81:00.0
-   incus start t2 && sleep 60
-   incus exec t2 -- sh -c 'grep -l 0x10de /sys/bus/pci/devices/*/vendor'   # pass: two devices (GPU + audio)
-   incus delete -f t1 t2
-   ```
-   NIC order wrong: swap the knode NIC device names in `instances.nix` before cutover. No UMC1820: sonamesh can't move yet. No GPU in t2: passthrough needs fixing before phase 7; not a cutover blocker.
-6. Install: `yhld-serv1-trial-install`. It refuses any disk but the SN5100, lifts read-only for that disk only, asks for a typed `yes`, installs the baked `yhld-serv1` system and asks for `yom`'s password. No network needed.
-7. Reboot, pick `Linux Boot Manager` in F11, then **`trial`** in systemd-boot (30 s menu). It mounts no data disk, shares nothing, takes no secondary IP. Check `systemctl --failed`, `zpool status ssd`, `incus storage list`. This proves the firmware boots from the carrier.
-   - Install or boot fails: F11 → the Kingston entry, boot PVE, then step 9's ZFS check. D3.
-8. Put PVE first again (the install put yhld-serv1 first): `efibootmgr -o <PVE>,<rest…>` with the number from pre-flight step 4.
-9. Power off, remove the stick, boot PVE. Check guests are back. `zpool list` on PVE must not show `ssd`; `zfs-import-scan.service` failing on PVE from now on is expected (it refuses `ssd`).
+Checked on the hardware, all passing:
+- `yhld-serv1-check`: X520 port 2 at 10G on `vmbr0` (.12, .124), `vmbr2` (.1, .202), `/dev/kvm`, IOMMU (USB controller `02:00.3` alone in its group; 3090 only with its bridge), both 3090 functions on `vfio-pci`, `ssd` healthy, data disks mounted, no Proxmox LV active.
+- Services: no failed units; NFS, Samba, wsdd, FTP (2020), avahi, Incus, smartd, CPU tuning. From the LAN: exports listed on `.124`, SMB/FTP open, `network-share` in Bonjour.
+- Throwaway VM: NICs in MAC order, UMC1820 (`1397:0503`) behind the passed-through controller, 3090 + audio inside the VM; all three back on the host afterwards.
+- Test imports: video-recorder and sonamesh copied (`dd` + `cmp`, Kingston read-only), booted with their MACs and leases; sonamesh sees the UMC1820. Deleted again before returning to PVE.
+
+To repeat the check: shut down PVE, F11 → the SN5100's `UEFI OS`, `ssh yom@10.1.5.12`, `sudo yhld-serv1-check`; `sudo reboot` returns to PVE. A throwaway VM:
+```bash
+sudo incus init images:debian/13 t1 --vm -c security.secureboot=false -c limits.memory=2GiB -d root,size=8GiB
+sudo incus config device add t1 eth0 nic nictype=bridged parent=vmbr0 hwaddr=02:00:00:00:00:01 name=eth0
+sudo incus config device add t1 eth1 nic nictype=bridged parent=vmbr2 hwaddr=02:00:00:00:00:02 name=eth1
+sudo incus config device add t1 usb pci address=0000:02:00.3
+sudo incus config device add t1 gpu gpu gputype=physical pci=0000:81:00.0
+sudo incus start t1          # wait for `incus exec t1 -- true`
+sudo incus exec t1 -- ip -br link                                         # ...:01 first, ...:02 second
+sudo incus exec t1 -- sh -c 'grep -l 1397 /sys/bus/usb/devices/*/idVendor' # UMC1820
+sudo incus exec t1 -- sh -c 'grep -l 0x10de /sys/bus/pci/devices/*/vendor' # GPU + audio
+sudo incus delete -f t1
+```
+Test imports that ran under Incus must be deleted (`incus delete <name>`) before cutover, or import refuses them without `--force`.
 
 ## 2+3. Cutover
 
@@ -91,7 +83,7 @@ The stick is safe by construction: udev sets every internal disk read-only at th
    for id in 202 250 290 602; do pct set $id --onboot 0; done
    shutdown -h now
    ```
-2. Boot: F11 → `Linux Boot Manager`, default entry. Make it first: `efibootmgr -o <Linux Boot Manager>,<PVE>,…`. If `hosts/yhld-serv1` changed since the trial, boot `trial` first and `nixos-rebuild boot --flake .#yhld-serv1 --target-host root@10.1.5.12 --build-host root@10.1.5.12` (ml is down, so it builds on yhld-serv1), then reboot.
+2. Boot: F11 → the SN5100's `UEFI OS`. Make it first: `efibootmgr -o 0006,0005,…` (`yhld-serv1-check` shows the entries by ESP GUID). If `hosts/yhld-serv1` changed since the install: `nixos-rebuild switch --flake .#yhld-serv1 --target-host root@10.1.5.12 --build-host root@10.1.5.12` (ml is down, so it builds on yhld-serv1).
 3. `ssh-keygen -R pve.internal.yomitosh.media; ssh-keygen -R 10.1.5.12`. Check:
    ```bash
    ip -br a show vmbr0; ip -br a show vmbr2     # .12 + .124, .1 + .202
@@ -126,7 +118,7 @@ The stick is safe by construction: udev sets every internal disk read-only at th
    **knode1's first boot under Incus is the point of no lossless return** (only etcd member). Before it, rollback loses nothing. After knode1: `kubectl get nodes` shows all four Ready.
 6. knode4 (SERV2): restart pods with NFS mounts if they don't recover.
 
-`yhld-serv1-import-disk` refuses an instance that has already run under Incus (`--force` overrides), and `yhld-serv1-trial-install` refuses to wipe an existing install without `--reinstall`. Don't override either after cutover: they would replace live guests with cutover-day copies. Wipe or put away the stick.
+`yhld-serv1-import-disk` refuses an instance that has already run under Incus (`--force` overrides). Don't override it after cutover: it would replace a live guest with its cutover-day copy.
 
 ## 4. Remaining guests
 
@@ -147,9 +139,10 @@ Until cleanup the Kingston gets no data writes: guest LVs are activated one at a
    ```bash
    for i in $(incus list -c n -f csv); do incus config set $i boot.autostart false; done
    incus stop --all
-   efibootmgr -o <PVE>,<Linux Boot Manager>,…
+   efibootmgr -o 0005,0006,…      # PVE (Kingston ESP d523c389) first
    poweroff
    ```
+   If yhld-serv1 doesn't boot: F11 → the Kingston's `UEFI OS`, then `efibootmgr -o 0005,0006,…` on PVE. Its guests have `onboot 0`, so nothing starts by itself.
 2. Boot PVE, restore autostart for the guests that had it:
    ```bash
    for id in 150 301 302 701 702 703; do qm set $id --onboot 1; done
@@ -165,32 +158,24 @@ Caveats:
 
 ## 5. Cleanup gate
 
-Before wiping the Kingston or CT 202's LV: 2–4 weeks without rollback, one full weekly export run, D7 decided, and anything wanted from the legacy guests archived (D10). CT 250's raw file is not on the Kingston: keep it until its data is copied (phase 7).
+Before phase 6 (it wipes the Kingston, so Proxmox and rollback go) or removing CT 202's LV: 2–4 weeks without rollback, one full weekly export run, D7 decided, and anything wanted from the legacy guests archived (D10). CT 250's raw file is not on the Kingston: keep it until its data is copied (phase 7).
 
 ## 6. Moving to the Kingston
 
-After cleanup: frees the SN5100 for the NVMe pool (homelab#7). The layout is 889 G, so the Kingston (931 G) takes an identical partition table. Check the by-id names with `ls /dev/disk/by-id`.
+After cleanup. The host is cloned onto the Kingston offline and the SN5100 is freed for the NVMe pool on the carrier (homelab#7). The layout is 889 G, so the Kingston (931 G) takes the same partitions.
+
+Boot `livecd.iso` from the IPMI's virtual media (Virtual Media → CD-ROM Image → Mount, then F11 → `UEFI: ATEN Virtual CDROM`), so neither disk is in use. Check the by-id names with `ls /dev/disk/by-id`.
 
 ```bash
-K=/dev/disk/by-id/nvme-KINGSTON_SA2000M81000G_50026B7685016BB8
 S=/dev/disk/by-id/nvme-WD_Blue_SN5100_2TB_254578801216
+K=/dev/disk/by-id/nvme-KINGSTON_SA2000M81000G_50026B7685016BB8
 sgdisk --zap-all $K
-sgdisk $S -R $K && sgdisk -e -G $K             # same partitions and names, new GUIDs
-zpool attach ssd $S-part3 $K-part3             # guests keep running
-zpool wait -t resilver ssd
+sgdisk $S -R $K && sgdisk -e -G $K   # same partitions and names, new GUIDs
+partprobe $K && udevadm settle
+for p in 1 2 3; do dd if=$S-part$p of=$K-part$p bs=16M conv=fsync status=progress; done
+sgdisk --zap-all $S                  # before booting: names and pool must exist once
 ```
-Short window (~20 min, all guests down):
-```bash
-incus stop --all; systemctl stop incus
-mkfs.vfat -F32 $K-part1; mkfs.ext4 -F $K-part2
-m=$(mktemp -d); mount $K-part2 $m; mkdir -p $m/boot; mount $K-part1 $m/boot
-rsync -aHAXx / $m/; rsync -a /boot/ $m/boot/
-zpool detach ssd $S-part3
-umount $m/boot $m; umount /boot; sgdisk --zap-all $S; udevadm trigger --settle
-mount /boot && bootctl install                 # /boot is now the Kingston's ESP; registers it in the firmware
-reboot
-```
-Root and ESP are mounted by partition name, which the Kingston now carries, so no rebuild is needed to boot. Afterwards point `disko-config.nix` at the Kingston and commit. Check `findmnt / /boot` and `zpool status ssd`.
+Unmount the virtual media, reboot, F11 → the Kingston's `UEFI OS`, then put it first with `efibootmgr -o`. Check `findmnt / /boot`, `zpool status ssd`, `sudo yhld-serv1-check`. Then point `disko-config.nix` at the Kingston and commit.
 
 ## 7. knode6 (later)
 
@@ -232,7 +217,7 @@ CT 250's historic data: its rootfs stays at `/mnt/mospeed/images/250/vm-250-disk
 
 - D1 PR #60 (terranix Proxmox): close its `pve` half? Instances are now `yhld-serv1-instances` (Nix data, applied by hand).
 - D2 ~~Hostname~~ decided: `yhld-serv1`, `pve` DNS name kept.
-- D3 If the carrier won't boot: ESP on a small SATA/USB device, root on SN5100.
+- D3 ~~Carrier boot~~ settled: the firmware boots the SN5100 on the carrier.
 - D4 Drop `vmbr1/3/4/5`?
 - D5 ~~Host NVIDIA~~ decided: no host GPU driver; the 3090 goes to knode6.
 - D6 EPP `balance_power` (live) or `power` (YHLD-SERV1.md)?
@@ -244,4 +229,4 @@ CT 250's historic data: its rootfs stays at `/mnt/mospeed/images/250/vm-250-disk
 - D12 Builder: `ml` goes away at cutover; until then build on yhld-serv1 itself (`--build-host`). Later: the `builder` VM from #37 as an Incus VM?
 - D13 PBS: SERV2 has it as storage, no job. Retire (archive disk) or run as an Incus VM on its raw file?
 - D14 knode6 (phase 7): `/exports` shared from the host (as in CT 250) or NFS from `network-share`? RAM (32 GiB declared; CT 250 had 64)?
-- D15 ~~NVMe pool's 4th drive~~ decided: move the host to the Kingston (phase 6) and give the SN5100 to the NVMe pool.
+- D15 ~~NVMe pool's 4th drive~~ decided: clone the host onto the Kingston (phase 6) and give the SN5100 to the NVMe pool.
