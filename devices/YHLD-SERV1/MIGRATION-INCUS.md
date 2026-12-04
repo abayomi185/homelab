@@ -1,6 +1,6 @@
 # Migration: Proxmox VE → NixOS + Incus
 
-Plan and runbook for moving [[./YHLD-SERV1.md|YHLD-SERV1]] off Proxmox VE onto NixOS with Incus. Config: nix-dotfiles `hosts/yhld-serv1/` (build, install and test commands in its README). Status: **installed on the SN5100 and checked on the hardware (2026-12-01); cutover not started**. Open decisions are at the end.
+Plan and runbook for moving [[./YHLD-SERV1.md|YHLD-SERV1]] off Proxmox VE onto NixOS with Incus. Config: nix-dotfiles `hosts/yhld-serv1/` (build, install and test commands in its README). Status: **cut over 2026-12-04: yhld-serv1 runs the NAS and the NixOS guests; the Kingston is copied to `mofp0`**. Open decisions are at the end.
 
 ## Target
 
@@ -19,15 +19,15 @@ Plan and runbook for moving [[./YHLD-SERV1.md|YHLD-SERV1]] off Proxmox VE onto N
 
 ## Phases and downtime
 
-Install and check (phase 1) are done. What's left is one window: the cutover (phases 2–4).
+Phases 0–4 are done. Left: cleanup, the move to the Kingston and knode6.
 
 | Phase | What | Downtime |
 | ----- | ---- | -------- |
-| 0. Pre-flight | decisions, deploy firewall DNS + guest prep | none |
+| 0. Pre-flight ✅ | decisions, deploy firewall DNS + guest prep | none |
 | 1. Install + check ✅ | install from a VM on PVE, boot the SN5100 once, checks, test imports, back to PVE | all SERV1 guests ~30 min (done) |
-| 2+3. Cutover | PVE off, boot `yhld-serv1`, NAS up, import NixOS guests | NAS ~15 min, k3s ~50 min, sonamesh/video-recorder ~75 min |
-| 4. Remaining guests | CT 602, CT 290, PBS | down from cutover until imported |
-| 5. Cleanup | after 2–4 stable weeks | none |
+| 2+3. Cutover ✅ | PVE off, boot `yhld-serv1`, NAS up, import NixOS guests | NAS ~15 min, k3s ~50 min, sonamesh/video-recorder ~75 min |
+| 4. Remaining guests ✅ | Kingston copied to `mofp0`; nothing else runs | – |
+| 5. Cleanup | after a few stable days | none |
 | 6. Kingston | clone the SN5100 onto the Kingston offline, free the SN5100 | all guests ~30 min |
 | 7. knode6 | any time after cutover, no rush | LLM/ComfyUI down from cutover until done |
 
@@ -111,14 +111,17 @@ Test imports that ran under Incus must be deleted (`incus delete <name>`) before
 
 ## 4. Remaining guests
 
-CT 602 mysterium-node: `yhld-serv1-instances apply mysterium-node; sudo yhld-serv1-import-disk pve/vm-602-disk-0 mysterium-node; incus start mysterium-node` (default shift is detected).
+Nothing else runs on yhld-serv1 for now. What's kept from the Kingston is copied to `/mnt/mofp0/backups/pve-kingston-2026-12-04/` (191 G): one `<lv>.raw.zst` + `<lv>.sha256` per LV (PVE `root`, 101, 106, 107, 109, 211, 290, 299, 601, 602, 4000), plus `partition-table.sfdisk`, `lvm-pve.vgcfg`, `esp.img.zst` and `pve-config.db` (guest configs). Restore one with `zstd -dc <lv>.raw.zst > <target>`.
+
+CT 602 mysterium-node (later, not pressing): take its credentials from `vm-602-disk-0.raw.zst`, or import it as declared in `instances.nix`.
 
 | Guest | Action |
 | ----- | ------ |
-| CT 290 testbench | D9 |
-| VM 150 PBS | D13 |
-| VM 191 gpu-powersave | drop |
-| legacy stopped VMs/CTs | D10 |
+| CT 290 testbench | kept as an image, not run |
+| CT 602 mysterium-node | kept as an image; later |
+| VM 150 PBS | retired; raw file on `mofp0` until cleanup |
+| VM 191 gpu-powersave, VMs 102/103 (HiveOS) | dropped |
+| 101, 106, 107, 109, 211, 601 | kept as images (D10) |
 
 ## Rollback
 
@@ -147,7 +150,7 @@ Caveats:
 
 ## 5. Cleanup gate
 
-Before phase 6 (it wipes the Kingston, so Proxmox and rollback go) or removing CT 202's LV: 2–4 weeks without rollback, one full weekly export run, D7 decided, and anything wanted from the legacy guests archived (D10). CT 250's raw file is not on the Kingston: keep it until its data is copied (phase 7).
+Before phase 6 (it wipes the Kingston, so Proxmox goes): a few stable days on yhld-serv1 and the Kingston copy (phase 4) verified against its checksums. After it, rollback means restoring that copy. CT 250's raw file is not on the Kingston: keep it until its data is copied (phase 7).
 
 ## 6. Moving to the Kingston
 
@@ -194,13 +197,13 @@ CT 250's historic data: its rootfs stays at `/mnt/mospeed/images/250/vm-250-disk
 | new | knode6 | VM, fresh install, 3090 passthrough, `/exports` shared from the host | 7 | later |
 | 301 | sonamesh | VM + `pci 0000:02:00.3` | 3 | NIC `eth0` (guest prep) |
 | 302 | video-recorder | VM, disk copied | 3 | |
-| 202 | network-share | retired; host serves NAS | 2 | LV kept until cleanup |
+| 202 | network-share | retired; host serves NAS | 2 | credentials in nix-secrets |
 | 250 | machine-learning | not migrated; apps move to knode6 | 7 | raw file on `mospeed` kept for its historic data |
-| 602 | mysterium-node | container, rootfs copied | 4 | |
-| 290 | testbench | D9 | 4 | rootfs full |
-| 150 | PBS | D13 | 4 | |
-| 191 | gpu-powersave | drop | – | obsolete |
-| 101-112, 211, 601 | legacy | D10 | 5 | |
+| 602 | mysterium-node | image on `mofp0`; later | 4 | |
+| 290 | testbench | image on `mofp0`, not run | 4 | |
+| 150 | PBS | retired | – | |
+| 191, 102, 103 | gpu-powersave, HiveOS | dropped | – | obsolete |
+| 101, 106-112, 211, 601 | legacy | images on `mofp0` (112 is a raw file there) | – | D10 |
 
 ## Open decisions
 
@@ -212,10 +215,10 @@ CT 250's historic data: its rootfs stays at `/mnt/mospeed/images/250/vm-250-disk
 - D6 EPP `balance_power` (live) or `power` (YHLD-SERV1.md)?
 - D7 Backups of `mofp0` (btrfs `single`): restic target, before or after RAIDZ2 (homelab#7)? k3s etcd snapshots to NFS?
 - D8 Mail alerts: host age key in nix-secrets?
-- D9 testbench: drop or import?
-- D10 Legacy VMs/CTs/orphan LVs: drop, or archive first (`mofp0` 87% full)?
+- D9 ~~testbench~~ decided: kept as an image, not run.
+- D10 Legacy guests 101, 106, 107, 109, 112, 211, 601: images kept on `mofp0` (91% full); keep or delete?
 - D11 `incus-lts` 7.0 or `incus` 7.6?
 - D12 Builder: `ml` goes away at cutover; until then build on yhld-serv1 itself (`--build-host`). Later: the `builder` VM from #37 as an Incus VM?
-- D13 PBS: SERV2 has it as storage, no job. Retire (archive disk) or run as an Incus VM on its raw file?
+- D13 ~~PBS~~ decided: retired. Remove it from SERV2's storage; delete its raw file at cleanup.
 - D14 knode6 (phase 7): `/exports` shared from the host (as in CT 250) or NFS from `network-share`? RAM (32 GiB declared; CT 250 had 64)?
 - D15 ~~NVMe pool's 4th drive~~ decided: clone the host onto the Kingston (phase 6) and give the SN5100 to the NVMe pool.
