@@ -91,18 +91,7 @@ Test imports that ran under Incus must be deleted (`incus delete <name>`) before
    exportfs -v
    systemctl status nfs-server samba-smbd samba-wsdd vsftpd avahi-daemon
    ```
-4. NAS credentials from CT 202's rootfs:
-   ```bash
-   lvchange -ay -K --config 'activation/read_only_volume_list=[]' pve/vm-202-disk-0
-   blockdev --setro /dev/pve/vm-202-disk-0
-   d=$(mktemp -d); mount -o ro,noload /dev/pve/vm-202-disk-0 $d
-   systemctl stop samba-smbd
-   cp $d/var/lib/samba/private/{passdb,secrets}.tdb /var/lib/samba/private/
-   usermod -p "$(awk -F: '$1=="ftpyom"{print $2}' $d/etc/shadow)" ftpyom
-   systemctl start samba-smbd
-   umount $d; lvchange -an pve/vm-202-disk-0
-   ```
-   Fallback: `smbpasswd -a sambayom`, `passwd ftpyom`. Check an SMB login and a Time Machine backup.
+4. NAS credentials: set from nix-secrets on boot (`nas-credentials.nix`; sambayom NT hash and ftpyom hash taken from CT 202). Check an SMB login and a Time Machine backup.
 5. NixOS guests, one at a time. For each `<name> <lv>`: video-recorder `vm-302-disk-1`, sonamesh `vm-301-disk-1`, knode3 `vm-703-disk-1`, knode2 `vm-702-disk-1`, knode1 `vm-701-disk-1`:
    ```bash
    yhld-serv1-instances apply <name>
