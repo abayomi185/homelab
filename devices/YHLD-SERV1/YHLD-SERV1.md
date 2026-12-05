@@ -17,7 +17,7 @@ tags: ["server", "hypervisor", "nixos", "incus", "nas", "amd-epyc"]
 | NIC  | Intel 82599ES (X520) 2× 10G SFP+: one to SWCH2, one free |
 | HBA  | Dell H200E, flashed to LSI 9200-8e P20 IT; 2× SFF-8088 |
 | GPU  | RTX 3090, on `vfio-pci` for a later VM (knode6) |
-| Boot | WD Blue SN5100 2 TB on the M.2 carrier; moving to the Kingston ([[./MIGRATION-INCUS.md\|phase 6]]) |
+| Boot | Kingston A2000 1 TB NVMe. The WD Blue SN5100 2 TB on the M.2 carrier is free for the NVMe pool (homelab#7) |
 | Chassis | Sliger CX4150a (4U, 15" deep) |
 | Role | NixOS + Incus hypervisor, NAS |
 | BMC  | [[../YHLD-IPMI1.md\|YHLD-IPMI1]] |
@@ -70,4 +70,4 @@ The `firewall` and `knode4` VMs run on [[../YHLD-SERV2/YHLD-SERV2.md|YHLD-SERV2]
 
 ## Operations
 
-- [Migration to NixOS + Incus](./MIGRATION-INCUS.md): remaining work (Kingston, knode6)
+- [Migration to NixOS + Incus](./MIGRATION-INCUS.md): remaining work (cleanup, knode6)
