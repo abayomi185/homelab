@@ -16,12 +16,12 @@ docs don't repeat it.
 ## Architecture
 
 - **Rack**: `YHLR-SVRK1`.
-- **Hypervisors**: `YHLD-SERV1` (`pve`, main Proxmox host) and `YHLD-SERV2` (`pve-firewall`, standalone Proxmox host for the firewall, Home Assistant and `knode4`).
+- **Hypervisors**: `YHLD-SERV1` (`yhld-serv1`, NixOS + Incus, also the NAS) and `YHLD-SERV2` (`pve-firewall`, standalone Proxmox host for the firewall, Home Assistant and `knode4`).
 - **Firewall**: `YHLD-FRWL1`, NixOS VM on `YHLD-SERV2`. Router, DHCP, DNS, WireGuard, UniFi controller. Replaced OPNsense.
 - **Cluster**: k3s on `knode1`–`knode4`; `knode1` is the server/init node.
 - **VPS**: `YHLD-VPSR1`, off-site. WireGuard hub and public k3s ingress.
 - **Audio**: `sonamesh` VM on `YHLD-SERV1` with the `YHLD-AUIF1` interface.
-- **Storage**: `network-share` LXC (Samba, NFS, FTP, Time Machine).
+- **Storage**: `network-share` on `YHLD-SERV1` (Samba, NFS, FTP, Time Machine).
 
 ## Repositories
 
