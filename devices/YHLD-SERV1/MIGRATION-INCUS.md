@@ -121,7 +121,7 @@ CT 602 mysterium-node (later, not pressing): take its credentials from `vm-602-d
 | CT 602 mysterium-node | kept as an image; later |
 | VM 150 PBS | retired; raw file on `mofp0` until cleanup |
 | VM 191 gpu-powersave, VMs 102/103 (HiveOS) | dropped |
-| 101, 106, 107, 109, 211, 601 | kept as images (D10) |
+| 101, 106, 107, 109, 211, 601 | kept as images |
 
 ## Rollback
 
@@ -212,11 +212,11 @@ CT 250's historic data: its rootfs stays at `/mnt/mospeed/images/250/vm-250-disk
 - D3 ~~Carrier boot~~ settled: the firmware boots the SN5100 on the carrier.
 - D4 Drop `vmbr1/3/4/5`?
 - D5 ~~Host NVIDIA~~ decided: no host GPU driver; the 3090 goes to knode6.
-- D6 EPP `balance_power` (live) or `power` (YHLD-SERV1.md)?
+- D6 ~~EPP~~ decided: `balance_power`, as Proxmox's crontab set it.
 - D7 Backups of `mofp0` (btrfs `single`): restic target, before or after RAIDZ2 (homelab#7)? k3s etcd snapshots to NFS?
 - D8 Mail alerts: host age key in nix-secrets?
 - D9 ~~testbench~~ decided: kept as an image, not run.
-- D10 Legacy guests 101, 106, 107, 109, 112, 211, 601: images kept on `mofp0` (91% full); keep or delete?
+- D10 ~~Legacy guests~~ decided: keep the images (101, 106, 107, 109, 211, 601; 112's raw file); move them to the JBOD when it arrives.
 - D11 `incus-lts` 7.0 or `incus` 7.6?
 - D12 Builder: `ml` goes away at cutover; until then build on yhld-serv1 itself (`--build-host`). Later: the `builder` VM from #37 as an Incus VM?
 - D13 ~~PBS~~ decided: retired. Remove it from SERV2's storage; delete its raw file at cleanup.
