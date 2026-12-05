@@ -31,11 +31,11 @@ tags: ["server", "hypervisor", "proxmox", "amd-epyc"]
 | Setting | Value |
 | ------- | ----- |
 | Governor target | `powersave` |
-| Energy performance preference target | `power` |
+| Energy performance preference target | `balance_power` |
 | Available governors | `conservative`, `ondemand`, `userspace`, `powersave`, `performance`, `schedutil` |
 | Boost | Supported but inactive |
 
-Applied at boot via crontab `@reboot` entries (see Notes below).
+Applied at boot by `cpu-tuning.service` (nix-dotfiles `hosts/yhld-serv1/configuration.nix`).
 
 ## Virtual Machines
 
@@ -76,15 +76,6 @@ driver-in-LXC path is not working yet.
 cpupower frequency-info
 ```
 
-Crontab has been set up as follows:
-
-```sh
-# Set CPU governor to powersave on reboot
-@reboot cpupower frequency-set -g powersave
-# Set energy performance preference (AMD pstate) to "power" on reboot
-@reboot /bin/bash -c 'echo "power" | tee /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference'
-```
-
 To check energy performance preference options:
 
 ```sh
@@ -94,4 +85,4 @@ cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_available_preference
 ## Operations
 
 - [Temporary root SSH access](./TEMPORARY-ROOT-SSH.md)
-- [Migration to NixOS + Incus](./MIGRATION-INCUS.md) (planned)
+- [Migration to NixOS + Incus](./MIGRATION-INCUS.md) (cut over 2026-12-04)
