@@ -61,6 +61,7 @@ Applied at boot by `cpu-tuning.service`. Check with `cpupower frequency-info` an
 | `knode1` | k3s server / init | `10.1.5.71` | `10.0.7.41` | [`hosts/knode/`](https://github.com/abayomi185/nix-dotfiles/tree/main/hosts/knode) |
 | `knode2` | k3s agent | `10.1.5.72` | `10.0.7.42` | [`hosts/knode/`](https://github.com/abayomi185/nix-dotfiles/tree/main/hosts/knode) |
 | `knode3` | k3s agent | `10.1.5.73` | `10.0.7.43` | [`hosts/knode/`](https://github.com/abayomi185/nix-dotfiles/tree/main/hosts/knode) |
+| `mysterium-node` | Mysterium VPN node (container) | DHCP | | [`hosts/yhld-serv1/instances.nix`](https://github.com/abayomi185/nix-dotfiles/blob/main/hosts/yhld-serv1/instances.nix) |
 | `sonamesh` | SonaMesh audio; USB controller passthrough for [[../YHLD-AUIF1.md\|YHLD-AUIF1]] | DHCP | | [`hosts/sonamesh/`](https://github.com/abayomi185/nix-dotfiles/tree/main/hosts/sonamesh) |
 | `video-recorder` | MediaMTX camera recorder | `10.1.5.105` | | [`hosts/video-recorder/`](https://github.com/abayomi185/nix-dotfiles/tree/main/hosts/video-recorder) |
 
