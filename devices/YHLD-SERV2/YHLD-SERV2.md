@@ -40,8 +40,9 @@ UDP DNS on `10.1.1.1` from VLAN 5, so `10.1.5.1` must stay first.
 | 305 | `home-assistant` | NixOS (`nix-dotfiles` `hosts/home-assistant`), `onboot`, startup order 2 |
 | 704 | `knode4` | k3s GPU node, iGPU SR-IOV VF `00:02.1` |
 
-All VM disks use `discard=on`. The thin pool is close to fully provisioned
-(24G + 24G + 32G), so keep an eye on `lvs` Data%.
+All VM disks use `discard=on`. The 88.7G thin pool is fully provisioned
+(firewall 24G, home-assistant 32G, knode4 32G = 88G): do not grow a disk
+further, and keep an eye on `lvs` Data%.
 
 ## iGPU SR-IOV
 
