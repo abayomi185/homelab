@@ -10,26 +10,28 @@ Match the eight characters on the drive's end barcode to the **Label** column.
 Confirm the serial before pulling a drive. Linux device names can change after
 a reboot and the HBA lane follows the cable if a drive is moved.
 
-Cages are numbered looking at the front of the chassis. The two F1 labels
-were readable in the assembly photo.
+Cage positions are as seen from the front. The table combines the physical
+labels recorded on 2026-12-15 with the serials read from the HBA after
+reconnecting the chassis.
 
-| Cage | Location | Upper | Lower |
-| --- | --- | --- | --- |
-| F1 | Front left, behind removable grille | `Z4F0S05Q` | `Z4F0RPB5` |
-| F2 | Front centre | Unknown | Unknown |
-| F3 | Front right | Unknown | Unknown |
-| F4 | Rear right, sideways | Unknown | Unknown |
+| Cage | Location | Upper drive | Upper lead | Lower drive | Lower lead |
+| --- | --- | --- | --- | --- | --- |
+| F1 | Front left, behind removable grille | `Z4F0S05Q` | B · P4 | `Z4F0RPB5` | B · P3 |
+| F2 | Front centre | `Z4F0RYT4` | A · P3 | `Z4F0RR44` | A · P4 |
+| F3 | Front right | `Z4F19P80` | B · P2 | `Z4F19Q65` | B · P1 |
+| F4 | Rear right, sideways | `Z4F0S04Y` | A · P1 | `Z4F0RYTM` | A · P2 |
 
-F1 may use **P3 and P4** on the same breakout. The cable and upper/lower
-order are unconfirmed. The printed P numbers cannot yet be inferred from
-the HBA lane numbers. When the case is next open, mark each breakout at
-both ends and record the cable, P number and drive label for each bay.
+Each breakout repeats P1–P4. **A** and **B** identify the HBA lane groups
+in this document. A covers PHY 0–3 (F2 and F4), B covers PHY 4–7 (F1 and F3).
+On each cable the leads run P4, P3, P2, P1 in ascending PHY order. To identify
+a cable, trace a known lead before marking both ends. The external port
+positions haven't been verified.
 
 ## HBA lanes and health baseline
 
 Verified on 2026-12-15. All eight passed short and extended SMART tests
 and reported zero uncorrected read and write errors. Temperatures were
-sampled at 11:52 GMT after the tests. Peak temperatures were not recorded.
+sampled at 11:52 GMT after the tests. These readings exclude the earlier peaks.
 
 | PHY | Label | Full serial | WWN | Linux then | °C | Grown defects |
 | --- | --- | --- | --- | --- | ---: | ---: |
