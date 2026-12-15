@@ -12,8 +12,8 @@ tags: ["wifi", "repeater", "raspberry-pi", "nixos"]
 
 | / | Value |
 | --- | --- |
-| Host hardware | Raspberry Pi 4B or Pi 400 |
-| WiFi adapter | ALFA AWUS0360ACS (RTL8811AU, USB 2.0) |
+| Host hardware | Raspberry Pi 4B |
+| WiFi adapter | ALFA AWUS036ACS (RTL8811AU, USB 2.0) |
 | Storage | SD card, 16 GB+ |
 
 ## Network
