@@ -42,6 +42,8 @@ Bridges: `vmbr0` (LAN, X520 port 2), `vmbr2` (k8s cluster, `10.0.7.1`).
 | `mofp0` | btrfs: NAS data, Time Machine, k8s NFS |
 | `mospeed`, `mopower`, `mocrucial` | ext4 data disks; `mocrucial` holds the weekly Incus exports |
 
+The external 2U JBOD holds eight 4 TB SAS drives. See the [[JBOD.md|drive and bay map]] for serial numbers, HBA lanes and SMART results.
+
 The NAS (NFS, SMB/Time Machine, FTP) runs on the host.
 
 ## CPU Tuning
