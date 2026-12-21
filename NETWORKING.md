@@ -52,7 +52,7 @@ live in the controller, not in Nix.
 | [[./devices/YHLD-MSDO1.md\|YHLD-MSDO1]] | Mac Studio (Main) |
 | [[./devices/YHLD-MBP14.md\|YHLD-MBP14]] | MacBook Pro 14 (Main) |
 | [[./devices/YHLD-GMBX1.md\|YHLD-GMBX1]] | GameBox gaming PC (Main) |
-| [[./devices/YHLD-WRPT1.md\|YHLD-WRPT1]] | WiFi repeater |
+| [[./devices/YHLD-WRPT1.md\|YHLD-WRPT1]] | Pi 4B travel router (mobile) |
 | [[./devices/YHLD-3DPR2.md\|YHLD-3DPR2]] | Bambu Lab X2D 3D printer (IoT) |
 | [[./devices/YHLD-SLZB1.md\|YHLD-SLZB1]] | Zigbee coordinator (IoT) |
 | [[./devices/YHLD-DKFN1.md\|YHLD-DKFN1]] | Desk fan (IoT) |
