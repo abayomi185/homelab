@@ -24,12 +24,12 @@ runs its own AP, and tunnels AP clients to [[./YHLD-VPSR1.md|YHLD-VPSR1]].
 
 | / | Value |
 | --- | --- |
-| Hostname | `travel-router` (on the AP), `travel-router.local`, `travel-router.internal.yomitosh.media` (home DHCP) |
+| Hostname | `travel-router` (on the AP), `travel-router.local`, `travel-router.internal.yomitosh.media` (on the AP and home DHCP) |
 | Uplinks | `wlan-up` (Alfa) or `eth0`, NetworkManager, random MAC per network |
 | AP | `wlan-ap`, SSID `Airport-Travel`, 5 GHz ch 36, `172.31.250.1/24` |
 | AP DHCP | `172.31.250.10`–`172.31.250.200` |
 | WireGuard | `10.13.13.20`, peer `travel-router` on the VPSR1 hub |
-| UI | Cockpit, `https://travel-router:9090`, user `yom` |
+| UI | Cockpit, `https://travel-router`, user `yom` |
 
 VPN profiles (one at a time, switched in Cockpit):
 
