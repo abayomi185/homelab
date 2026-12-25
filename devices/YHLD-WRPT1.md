@@ -29,7 +29,7 @@ runs its own AP, and tunnels AP clients to [[./YHLD-VPSR1.md|YHLD-VPSR1]].
 | AP | `wlan-ap`, SSID `Airport-Travel`, 5 GHz ch 36, `172.31.250.1/24` |
 | AP DHCP | `172.31.250.10`–`172.31.250.200` |
 | WireGuard | `10.13.13.20`, peer `travel-router` on the VPSR1 hub |
-| UI | Cockpit, `https://travel-router`, user `yom` |
+| UI | Cockpit, `https://travel-router`, user `yomi` |
 
 VPN profiles (one at a time, switched in Cockpit):
 
