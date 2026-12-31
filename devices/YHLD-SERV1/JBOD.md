@@ -48,6 +48,20 @@ F1 held both warmest drives at this reading. Check F1 airflow during a scrub
 against the 45°C target. Track the existing defects on `Z4F0RYT4` and
 `Z4F0RYTM` by serial.
 
+## Idle power states
+
+All eight drives have `idle_a` and `idle_b` on: after 4 minutes without access
+they park the heads and wake in about 0.3 s. `idle_c` (lower speed, 7 s wake)
+and standby are off, as the wait isn't worth the small saving.
+
+The setting is saved on each drive, so set it on a replacement:
+
+```sh
+sudo nix shell nixpkgs#sdparm -c sdparm --page=po --set=IDLE_A=1,IDLE_B=1 --save /dev/disk/by-id/wwn-<WWN>
+```
+
+Check it with `sdparm --page=po -l <device>`.
+
 ## Refresh the mapping
 
 Run this read-only check on `yhld-serv1` after a reboot or cable change.
