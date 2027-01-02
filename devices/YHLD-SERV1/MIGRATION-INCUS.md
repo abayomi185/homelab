@@ -16,8 +16,6 @@ Restore one with `zstd -dc <lv>.raw.zst > <target>`. Import one into an Incus in
 
 Not copied: knode1-3, sonamesh, video-recorder (live on Incus), 202 network-share (retired), PBS, 191, 102, 103 (dropped). Outside the Kingston: PBS's disk (`/mnt/mofp0/images/150/`), 112's disk (`/mnt/mofp0/images/112/`), CT 250's rootfs (`/mnt/mospeed/images/250/`).
 
-CT 602 mysterium-node: later. Its credentials are in `vm-602-disk-0.raw.zst`; it is declared in `instances.nix` if it should run again.
-
 ## 5. Cleanup
 
 - Free the SN5100 for the NVMe pool (homelab#7): `blkdiscard -f /dev/disk/by-id/nvme-WD_Blue_SN5100_2TB_254578801216`.
