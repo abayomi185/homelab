@@ -12,7 +12,7 @@ Native, Infra, Main, Guest and IoT gateways are `.1` on the firewall.
 | Native (untagged) | `10.1.1.0/24` | Fallback management |
 | Infra (VLAN 5) | `10.1.5.0/24` | Proxmox, BMCs, switch/AP, k8s/LXC management |
 | Main (VLAN 10) | `10.1.10.0/24` | Workstations, trusted clients |
-| Guest (VLAN 20) | `10.1.20.0/24` | Guest WiFi; internet only |
+| Guest (VLAN 20) | `10.1.20.0/24` | Reserved for guest access. No UniFi SSID is assigned. |
 | IoT (VLAN 50) | `10.1.50.0/24` | IoT; internet only, no trusted LANs |
 | Cluster | `10.0.7.0/24` | k3s backplane; Proxmox-internal, not routed by firewall |
 | WireGuard | `10.13.13.0/24` | Site-to-site tunnel to VPS (`10.13.13.1`) |
@@ -38,6 +38,10 @@ ISP router ── SERV2 Eth0 ── firewall WAN
 SWCH2 and ACPT2 are adopted by UniFi OS Server, running in a container on the
 firewall. UI: `https://10.1.5.1:11443`. Device settings (port profiles, WLANs)
 live in the controller, not in Nix.
+
+UniFi has the captive portal enabled at the site level, but no configured
+SSID uses guest policies. VLAN 20 and its DHCP scope are configured separately
+from Wi-Fi. See [[./devices/YHLD-ACPT2/YHLD-ACPT2.md|ACPT2]] for the active SSIDs.
 
 ## Devices
 
